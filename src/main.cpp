@@ -59,14 +59,14 @@ Component makeSubTabs(const std::vector<std::string>* titles,
             });
 }
 
-Component createPalettePreview(fs::path paletteFilePath) {
+ordered_json getColors(fs::path paletteFilePath) {
+    ordered_json colors;
 
+    // open file
     std::ifstream colorsFile(paletteFilePath);
     if (!colorsFile.is_open()) {
         std::cerr << "Could not open file." << std::endl;
     }
-
-    ordered_json colors;
 
     //load json data
     try {
@@ -92,6 +92,11 @@ Component createPalettePreview(fs::path paletteFilePath) {
     } catch (const ordered_json::type_error& e) {
         std::cerr << "Data structure mismatch: " << e.what() << std::endl;
     }
+
+    return colors;
+}
+
+Component createPalettePreview(ordered_json colors) {
 
     // terminal color preview
     auto termColorPreview = vbox({
@@ -163,13 +168,15 @@ Component createPalettePreview(fs::path paletteFilePath) {
 int main() {
 
     // initialize file paths
-    fs::path exeDir = getExecutableDir();
+    const fs::path exeDir = getExecutableDir();
     if (exeDir.empty()) {
         return 1;
     }
+    const fs::path palettesPath = exeDir / "palettes";
+    const fs::path templatesPath = exeDir / "templates";
+    const fs::path outputPath = exeDir / "output";
 
     // load palette files
-    fs::path palettesPath = exeDir / "palettes";
     std::vector<fs::path> paletteFiles;
     std::vector<std::string> paletteFileNames;
     try {
@@ -194,12 +201,10 @@ int main() {
 
     // palettes tab
 
-    // load palette files
-
     // generate palette pages
     std::vector<Component> pages;
     for (auto i : paletteFiles) {
-        pages.push_back(createPalettePreview(i));
+        pages.push_back(createPalettePreview(getColors(i)));
     }
 
     int paletteIndex = 0;
