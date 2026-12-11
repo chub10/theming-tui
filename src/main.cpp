@@ -59,6 +59,7 @@ Component makeSubTabs(const std::vector<std::string>* titles,
             });
 }
 
+
 ordered_json getColors(fs::path paletteFilePath) {
     ordered_json colors;
 
@@ -94,6 +95,73 @@ ordered_json getColors(fs::path paletteFilePath) {
     }
 
     return colors;
+}
+
+void generateOutput(ordered_json colors, fs::path templatesPath, fs::path outputPath) {
+    //load template files
+    std::vector<fs::path> templateFiles;
+    try {
+        if (fs::exists(templatesPath) && fs::is_directory(templatesPath)) {
+            // Iterate through directory content
+            for (const auto& entry : fs::directory_iterator(templatesPath)) {
+                // Check if the current entry is a regular file
+                if (entry.is_regular_file()) {
+                    templateFiles.push_back(entry.path());
+                }
+            }
+        }
+    } catch (const fs::filesystem_error& e) {
+        std::cerr << "Error: " << e.what() << '\n';
+    }
+
+    // substitute text in all template files and write each one to a corresponding output file
+    for (const auto& file : templateFiles) {
+
+        // open template file
+        std::ifstream templateFile(file);
+        if (!templateFile.is_open()) {
+            std::cerr << "Could not open file." << std::endl;
+            return;
+        }
+
+        // store file contents
+        std::vector<std::string> lines;
+        std::string fileLine;
+        while (getline(templateFile, fileLine)) {
+            lines.push_back(fileLine);
+        }
+        templateFile.close();
+
+        // perform find and replace on each line
+        for (auto& line : lines) {
+            for (const auto& [key, value] : colors.items()) {
+
+                const std::string toFind = "{" + key + "}";
+                const std::string toReplace = value.get<std::string>();
+
+                size_t pos = 0;
+                while ((pos = line.find(toFind, pos)) != std::string::npos) {
+                    line.replace(pos, toFind.length(), toReplace);
+                    pos += toReplace.length();
+                }
+
+            }
+        }
+
+        // write updated file
+        std::ofstream outputFile(outputPath / file.filename());
+        if (!outputFile.is_open()) {
+            std::cerr << "Could not open file." << std::endl;
+            return;
+        }
+        for (const auto& line : lines) {
+            outputFile << line << '\n';
+        }
+        outputFile.close();
+
+        std::cout << file.filename() << " generated.\n";
+    }
+
 }
 
 Component createPalettePreview(ordered_json colors) {
@@ -218,6 +286,7 @@ int main() {
             center;
             });
 
+    //generateOutput(getColors(paletteFiles[0]), templatesPath, outputPath);
 
 
     // drawing content to screen
