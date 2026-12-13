@@ -136,7 +136,17 @@ void generateOutput(ordered_json colors, fs::path templatesPath, fs::path output
 
         std::cout << file.filename() << " generated.\n";
     }
+}
 
+void applyTheme(fs::path exeDir) {
+    fs::path scriptPath = exeDir / "apply.sh";
+
+    if (!fs::exists(scriptPath)) {
+        std::cerr << "Script not found: " << scriptPath << "\n";
+        return;
+    }
+
+    std::system(scriptPath.string().c_str());
 }
 
 Element createPalettePreview (ordered_json colors) {
@@ -260,6 +270,7 @@ int main() {
     MenuOption option;
     option.on_enter = [&] {
         generateOutput(getColors(paletteFiles[selectedPaletteIndex]), templatesPath, outputPath);
+        applyTheme(exeDir);
     };
 
     // drawing content to screen
