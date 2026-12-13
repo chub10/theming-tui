@@ -212,10 +212,9 @@ Component createPalettePage(ordered_json colors) {
 
     return Renderer([=] {
             return vbox({
-                    createPalettePreview(colors),
+                    createPalettePreview(colors) | flex,
                     separator(),
-                    text("Press Enter to apply theme"),
-                    separator(),
+                    text("(Enter) Apply theme | (q) Quit"),
                     }) | flex;
             });
 }
@@ -255,17 +254,21 @@ int main() {
         pages.push_back(createPalettePage(getColors(i)));
     }
 
-    int paletteIndex = 0;
+    int selectedPaletteIndex = 0;
 
-    //generateOutput(getColors(paletteFiles[0]), templatesPath, outputPath);
+    // listen for enter key to apply selected palette
+    MenuOption option;
+    option.on_enter = [&] {
+        generateOutput(getColors(paletteFiles[selectedPaletteIndex]), templatesPath, outputPath);
+    };
 
     // drawing content to screen
-
-    auto sidebar = Menu(&paletteFileNames, &paletteIndex);
+    auto screen = ScreenInteractive::Fullscreen();
+    auto sidebar = Menu(&paletteFileNames, &selectedPaletteIndex, option);
 
     auto tabContainer = Container::Tab(
             pages,
-            &paletteIndex
+            &selectedPaletteIndex
             );
 
     auto mainContainer = Container::Horizontal({
@@ -282,7 +285,16 @@ int main() {
             border;
             });
 
-    auto screen = ScreenInteractive::Fullscreen();
+
+    // global input handling
+    renderer |= CatchEvent([&](Event event) {
+            if (event == Event::Character('q')) {
+            screen.ExitLoopClosure()();
+            return true;
+            }
+            return false;
+            });
+
     screen.Loop(renderer);
     return 0;
 }
