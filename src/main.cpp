@@ -35,31 +35,6 @@ Color hexToColor(std::string hex) {
     return Color::RGB(r, g, b);
 }
 
-// Helper to build a sidebar + content sub-tab group
-Component makeSubTabs(const std::vector<std::string>* titles,
-        int* selectedIndex,
-        std::vector<Component> pages) {
-
-    auto sidebar = Menu(titles, selectedIndex);
-    auto content = Container::Tab(std::move(pages), selectedIndex);
-
-    // Combine for keyboard/mouse event routing
-    auto container = Container::Horizontal({
-            sidebar,
-            content,
-            });
-
-    // Render sidebar on the left, separator, and active page on the right
-    return Renderer(container, [sidebar, content] {
-            return hbox({
-                    sidebar->Render() | size(WIDTH, EQUAL, 32),
-                    separator(),
-                    content->Render() | flex,
-                    });
-            });
-}
-
-
 ordered_json getColors(fs::path paletteFilePath) {
     ordered_json colors;
 
@@ -164,8 +139,7 @@ void generateOutput(ordered_json colors, fs::path templatesPath, fs::path output
 
 }
 
-Component createPalettePreview(ordered_json colors) {
-
+Element createPalettePreview (ordered_json colors) {
     // terminal color preview
     auto termColorPreview = vbox({
             hbox({
@@ -221,15 +195,28 @@ Component createPalettePreview(ordered_json colors) {
         textTable.SelectColumn(i).DecorateCells(color(hexToColor(colors.value(fgs[i], "#000000"))));
     }
 
-    Elements vboxElements;
-    vboxElements.push_back(termColorPreview);
-    vboxElements.push_back(separatorEmpty());
-    vboxElements.push_back(accentColorPreview);
-    vboxElements.push_back(separatorEmpty());
-    vboxElements.push_back(textTable.Render());
+    Elements paletteVboxElements;
+    paletteVboxElements.push_back(termColorPreview);
+    paletteVboxElements.push_back(separatorEmpty());
+    paletteVboxElements.push_back(accentColorPreview);
+    paletteVboxElements.push_back(separatorEmpty());
+    paletteVboxElements.push_back(textTable.Render());
+
+    auto paletteVbox = vbox(paletteVboxElements) | bgcolor(hexToColor(colors.value("bg1", "#000000")));
+
+    return paletteVbox;
+}
+
+
+Component createPalettePage(ordered_json colors) {
 
     return Renderer([=] {
-            return vbox(vboxElements) | bgcolor(hexToColor(colors.value("bg1", "#000000")));
+            return vbox({
+                    createPalettePreview(colors),
+                    separator(),
+                    text("Press Enter to apply theme"),
+                    separator(),
+                    }) | flex;
             });
 }
 
@@ -262,56 +249,40 @@ int main() {
         std::cerr << "Error: " << e.what() << '\n';
     }
 
-    // top tab bar
-    std::vector<std::string> mainTabTitles = {"Palettes", "Config"};
-    int mainIndex = 0;
-    auto tabBar = Toggle(&mainTabTitles, &mainIndex);
-
-    // palettes tab
-
     // generate palette pages
     std::vector<Component> pages;
     for (auto i : paletteFiles) {
-        pages.push_back(createPalettePreview(getColors(i)));
+        pages.push_back(createPalettePage(getColors(i)));
     }
 
     int paletteIndex = 0;
-    auto palettesTab = makeSubTabs(&paletteFileNames, &paletteIndex, pages);
-
-    // config tab
-    auto configTab = Renderer([] {
-            return vbox({
-                    text("todo"),
-                    }) |
-            center;
-            });
 
     //generateOutput(getColors(paletteFiles[0]), templatesPath, outputPath);
 
-
     // drawing content to screen
-    auto mainContent = Container::Tab(
-            {
-            palettesTab,
-            configTab,
-            },
-            &mainIndex);
 
-    auto rootContainer = Container::Vertical({
-            tabBar,
-            mainContent,
+    auto sidebar = Menu(&paletteFileNames, &paletteIndex);
+
+    auto tabContainer = Container::Tab(
+            pages,
+            &paletteIndex
+            );
+
+    auto mainContainer = Container::Horizontal({
+            sidebar,
+            tabContainer
             });
 
-    auto rootRenderer = Renderer(rootContainer, [&] {
-            return vbox({
-                    tabBar->Render(),
+    auto renderer = Renderer(mainContainer, [&] {
+            return hbox({
+                    sidebar->Render(),
                     separator(),
-                    mainContent->Render() | flex,
+                    tabContainer->Render(),
                     }) |
             border;
             });
 
     auto screen = ScreenInteractive::Fullscreen();
-    screen.Loop(rootRenderer);
+    screen.Loop(renderer);
     return 0;
 }
