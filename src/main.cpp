@@ -3,6 +3,7 @@
 #include <ftxui/dom/table.hpp>
 #include <iostream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "ftxui/component/component.hpp"
 #include "ftxui/component/screen_interactive.hpp"
@@ -11,7 +12,7 @@
 
 using namespace ftxui;
 namespace fs = std::filesystem;
-using ordered_json = nlohmann::ordered_json;
+using json = nlohmann::json;
 
 fs::path getExecutableDir() {
     std::error_code ec;
@@ -28,15 +29,21 @@ Color hexToColor(std::string hex) {
     if (!hex.empty() && hex[0] == '#') {
         hex.erase(0, 1);
     }
-    unsigned int value = std::stoul(hex, nullptr, 16);
-    uint8_t r = (value >> 16) & 0xFF;
-    uint8_t g = (value >> 8) & 0xFF;
-    uint8_t b = value & 0xFF;
-    return Color::RGB(r, g, b);
+    try {
+        unsigned int value = std::stoul(hex, nullptr, 16);
+        uint8_t r = (value >> 16) & 0xFF;
+        uint8_t g = (value >> 8) & 0xFF;
+        uint8_t b = value & 0xFF;
+        return Color::RGB(r, g, b);
+    }
+    catch (...) {
+        return Color::RGB(0, 0, 0);
+    }
 }
 
-ordered_json getColors(fs::path paletteFilePath) {
-    ordered_json colors;
+std::unordered_map<std::string, std::string> getColors(fs::path paletteFilePath) {
+    json colorsJson;
+    std::unordered_map<std::string, std::string> colors;
 
     // open file
     std::ifstream colorsFile(paletteFilePath);
@@ -47,32 +54,35 @@ ordered_json getColors(fs::path paletteFilePath) {
     //load json data
     try {
         // Parse the file stream into a json object
-        colorsFile >> colors;
+        colorsFile >> colorsJson;
 
         // Close the file stream as it is no longer needed
         colorsFile.close();
 
+        // convert json into unordered_map
+        colors = colorsJson.get<std::unordered_map<std::string, std::string>>();
+
         //find and replace variables
-        for (auto& [key, value] : colors.items()) {
-            if (value.get<std::string>()[0] != '#') {
+        for (auto& [key, value] : colors) {
+            if (value[0] != '#') {
                 auto it = colors.find(value);
                 if (it != colors.end()) {
-                    value = it.value();
+                    value = it->second;
                 } else {
                     std::cerr << "Could not replace variable." << std::endl;
                 }
             }
         }
-    } catch (const ordered_json::parse_error& e) {
+    } catch (const json::parse_error& e) {
         std::cerr << "JSON Parse Error: " << e.what() << std::endl;
-    } catch (const ordered_json::type_error& e) {
+    } catch (const json::type_error& e) {
         std::cerr << "Data structure mismatch: " << e.what() << std::endl;
     }
 
     return colors;
 }
 
-void generateOutput(ordered_json colors, fs::path templatesPath, fs::path outputPath) {
+void generateOutput(std::unordered_map<std::string, std::string> colors, fs::path templatesPath, fs::path outputPath) {
     //load template files
     std::vector<fs::path> templateFiles;
     try {
@@ -109,10 +119,10 @@ void generateOutput(ordered_json colors, fs::path templatesPath, fs::path output
 
         // perform find and replace on each line
         for (auto& line : lines) {
-            for (const auto& [key, value] : colors.items()) {
+            for (const auto& [key, value] : colors) {
 
                 const std::string toFind = "{" + key + "}";
-                const std::string toReplace = value.get<std::string>();
+                const std::string toReplace = value;
 
                 size_t pos = 0;
                 while ((pos = line.find(toFind, pos)) != std::string::npos) {
@@ -134,7 +144,7 @@ void generateOutput(ordered_json colors, fs::path templatesPath, fs::path output
         }
         outputFile.close();
 
-        std::cout << file.filename() << " generated.\n";
+        //std::cout << file.filename() << " generated.\n";
     }
 }
 
@@ -149,36 +159,36 @@ void applyTheme(fs::path exeDir) {
     std::system(scriptPath.string().c_str());
 }
 
-Element createPalettePreview (ordered_json colors) {
+Element createPalettePreview (std::unordered_map<std::string, std::string> colors) {
     // terminal color preview
     auto termColorPreview = vbox({
             hbox({
-                    text("  ") | bgcolor(hexToColor(colors.value("black", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("red", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("green", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("yellow", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("blue", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("magenta", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("cyan", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("white", "#000000"))),
+                    text("  ") | bgcolor(hexToColor(colors["black"])),
+                    text("  ") | bgcolor(hexToColor(colors["red"])),
+                    text("  ") | bgcolor(hexToColor(colors["green"])),
+                    text("  ") | bgcolor(hexToColor(colors["yellow"])),
+                    text("  ") | bgcolor(hexToColor(colors["blue"])),
+                    text("  ") | bgcolor(hexToColor(colors["magenta"])),
+                    text("  ") | bgcolor(hexToColor(colors["cyan"])),
+                    text("  ") | bgcolor(hexToColor(colors["white"])),
                     }),
             hbox({
-                    text("  ") | bgcolor(hexToColor(colors.value("blackBright", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("redBright", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("greenBright", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("yellowBright", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("blueBright", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("magentaBright", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("cyanBright", "#000000"))),
-                    text("  ") | bgcolor(hexToColor(colors.value("whiteBright", "#000000"))),
+                    text("  ") | bgcolor(hexToColor(colors["blackBright"])),
+                    text("  ") | bgcolor(hexToColor(colors["redBright"])),
+                    text("  ") | bgcolor(hexToColor(colors["greenBright"])),
+                    text("  ") | bgcolor(hexToColor(colors["yellowBright"])),
+                    text("  ") | bgcolor(hexToColor(colors["blueBright"])),
+                    text("  ") | bgcolor(hexToColor(colors["magentaBright"])),
+                    text("  ") | bgcolor(hexToColor(colors["cyanBright"])),
+                    text("  ") | bgcolor(hexToColor(colors["whiteBright"])),
                     })
     });
 
     // accent colors
     auto accentColorPreview = hbox({
-            text("  ") | bgcolor(hexToColor(colors.value("accent1", "#000000"))),
-            text("  ") | bgcolor(hexToColor(colors.value("accent2", "#000000"))),
-            text("  ") | bgcolor(hexToColor(colors.value("accent3", "#000000"))),
+            text("  ") | bgcolor(hexToColor(colors["accent1"])),
+            text("  ") | bgcolor(hexToColor(colors["accent2"])),
+            text("  ") | bgcolor(hexToColor(colors["accent3"])),
             });
 
     // text preview
@@ -199,10 +209,10 @@ Element createPalettePreview (ordered_json colors) {
     // decorate table
     textTable.SelectAll().DecorateCells(borderEmpty);
     for (int i = 0; i < bgs.size(); i++) {
-        textTable.SelectRow(i).DecorateCells(bgcolor(hexToColor(colors.value(bgs[i], "#000000"))));
+        textTable.SelectRow(i).DecorateCells(bgcolor(hexToColor(colors[bgs[i]])));
     }
     for (int i = 0; i < fgs.size(); i++) {
-        textTable.SelectColumn(i).DecorateCells(color(hexToColor(colors.value(fgs[i], "#000000"))));
+        textTable.SelectColumn(i).DecorateCells(color(hexToColor(colors[fgs[i]])));
     }
 
     Elements paletteVboxElements;
@@ -212,13 +222,13 @@ Element createPalettePreview (ordered_json colors) {
     paletteVboxElements.push_back(separatorEmpty());
     paletteVboxElements.push_back(textTable.Render());
 
-    auto paletteVbox = vbox(paletteVboxElements) | bgcolor(hexToColor(colors.value("bg1", "#000000")));
+    auto paletteVbox = vbox(paletteVboxElements) | bgcolor(hexToColor(colors["bg1"]));
 
     return paletteVbox;
 }
 
 
-Component createPalettePage(ordered_json colors) {
+Component createPalettePage(std::unordered_map<std::string, std::string> colors) {
 
     return Renderer([=] {
             return vbox({
