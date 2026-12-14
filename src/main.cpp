@@ -41,15 +41,25 @@ Color hexToColor(std::string hex) {
     }
 }
 
+bool isValidHexColor(std::string hex) {
+    // ensure first character is # and there are 7 characters total
+    if (hex[0] != '#' || hex.length() != 7) {
+        return false;
+    }
+    return std::all_of(hex.begin() + 1, hex.end(), [](unsigned char c) {
+        return std::isxdigit(c);
+    });
+}
+
 void substituteColorVariables(std::unordered_map<std::string, std::string>& colors) {
-    // only substitute values that don't start with #
+    // only substitute values that aren't already valid
     for (auto& [key, value] : colors) {
-        if (value[0] != '#') {
+        if (!isValidHexColor(value)) {
 
             std::unordered_map<std::string, bool> vis;
             vis[key] = true;
 
-            while (value[0] != '#') {
+            while (!isValidHexColor(value)) {
                 auto it = colors.find(value);
                 // prevent infinite loop if two colors point to each other
                 if (it != colors.end() && !vis[it->first]) {
@@ -87,16 +97,7 @@ std::unordered_map<std::string, std::string> getColors(fs::path paletteFilePath)
 
         //find and replace variables
         substituteColorVariables(colors);
-        //for (auto& [key, value] : colors) {
-        //    if (value[0] != '#') {
-        //        auto it = colors.find(value);
-        //        if (it != colors.end()) {
-        //            value = it->second;
-        //        } else {
-        //            std::cerr << "Could not replace variable." << std::endl;
-        //        }
-        //    }
-        //}
+
     } catch (const json::parse_error& e) {
         std::cerr << "JSON Parse Error: " << e.what() << std::endl;
     } catch (const json::type_error& e) {
