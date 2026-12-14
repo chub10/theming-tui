@@ -41,6 +41,29 @@ Color hexToColor(std::string hex) {
     }
 }
 
+void substituteColorVariables(std::unordered_map<std::string, std::string>& colors) {
+    // only substitute values that don't start with #
+    for (auto& [key, value] : colors) {
+        if (value[0] != '#') {
+
+            std::unordered_map<std::string, bool> vis;
+            vis[key] = true;
+
+            while (value[0] != '#') {
+                auto it = colors.find(value);
+                // prevent infinite loop if two colors point to each other
+                if (it != colors.end() && !vis[it->first]) {
+                    value = it->second;
+                    vis[it->first] = true;
+                } else {
+                    // set to black by default if something goes wrong
+                    value = "#000000";
+                }
+            }
+        }
+    }
+}
+
 std::unordered_map<std::string, std::string> getColors(fs::path paletteFilePath) {
     json colorsJson;
     std::unordered_map<std::string, std::string> colors;
@@ -63,16 +86,17 @@ std::unordered_map<std::string, std::string> getColors(fs::path paletteFilePath)
         colors = colorsJson.get<std::unordered_map<std::string, std::string>>();
 
         //find and replace variables
-        for (auto& [key, value] : colors) {
-            if (value[0] != '#') {
-                auto it = colors.find(value);
-                if (it != colors.end()) {
-                    value = it->second;
-                } else {
-                    std::cerr << "Could not replace variable." << std::endl;
-                }
-            }
-        }
+        substituteColorVariables(colors);
+        //for (auto& [key, value] : colors) {
+        //    if (value[0] != '#') {
+        //        auto it = colors.find(value);
+        //        if (it != colors.end()) {
+        //            value = it->second;
+        //        } else {
+        //            std::cerr << "Could not replace variable." << std::endl;
+        //        }
+        //    }
+        //}
     } catch (const json::parse_error& e) {
         std::cerr << "JSON Parse Error: " << e.what() << std::endl;
     } catch (const json::type_error& e) {
