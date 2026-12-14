@@ -60,16 +60,17 @@ void substituteColorVariables(std::unordered_map<std::string, std::string>& colo
 
             std::unordered_map<std::string, bool> vis;
             vis[key] = true;
+            bool going = true;
 
-            while (!isValidHexColor(value)) {
+            while (!isValidHexColor(value) && going) {
                 auto it = colors.find(value);
                 // prevent infinite loop if two colors point to each other
                 if (it != colors.end() && !vis[it->first]) {
                     value = it->second;
                     vis[it->first] = true;
                 } else {
-                    // set to black by default if something goes wrong
-                    value = "#000000";
+                    // skip if no valid color is found
+                    going = false;
                 }
             }
         }
@@ -109,7 +110,21 @@ std::unordered_map<std::string, std::string> getColors(fs::path paletteFilePath)
     return colors;
 }
 
-void generateOutput(const std::unordered_map<std::string, std::string>& colors, fs::path templatesPath, fs::path outputPath) {
+bool generateOutput(const std::unordered_map<std::string, std::string>& colors, fs::path templatesPath, fs::path outputPath) {
+
+    // check that all colors are valid
+    std::string invalidKeys = "";
+    for (auto& [key, value] : colors) {
+        if (!isValidHexColor(value)) {
+            invalidKeys += key + ", ";
+        }
+    }
+    if (!invalidKeys.empty()) {
+        logs.push_back("ERROR: The following colors are not defined properly:");
+        logs.push_back(invalidKeys.erase(invalidKeys.length() - 2));
+        return false;
+    }
+
     //load template files
     std::vector<fs::path> templateFiles;
     try {
@@ -133,7 +148,7 @@ void generateOutput(const std::unordered_map<std::string, std::string>& colors, 
         std::ifstream templateFile(file);
         if (!templateFile.is_open()) {
             std::cerr << "Could not open file." << std::endl;
-            return;
+            return false;
         }
 
         // store file contents
@@ -164,15 +179,17 @@ void generateOutput(const std::unordered_map<std::string, std::string>& colors, 
         std::ofstream outputFile(outputPath / file.filename());
         if (!outputFile.is_open()) {
             std::cerr << "Could not open file." << std::endl;
-            return;
+            return false;
         }
         for (const auto& line : lines) {
             outputFile << line << '\n';
         }
         outputFile.close();
 
-        //std::cout << file.filename() << " generated.\n";
+        logs.push_back(file.filename().string() + " generated.");
     }
+
+    return true;
 }
 
 void applyTheme(fs::path exeDir) {
@@ -307,8 +324,9 @@ int main() {
     // listen for enter key to apply selected palette
     MenuOption option;
     option.on_enter = [&] {
-        generateOutput(getColors(paletteFiles[selectedPaletteIndex]), templatesPath, outputPath);
-        applyTheme(exeDir);
+        if (generateOutput(getColors(paletteFiles[selectedPaletteIndex]), templatesPath, outputPath)) {
+            applyTheme(exeDir);
+        }
     };
 
     // drawing content to screen
