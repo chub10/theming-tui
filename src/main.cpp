@@ -14,6 +14,8 @@ using namespace ftxui;
 namespace fs = std::filesystem;
 using json = nlohmann::json;
 
+std::vector<std::string> logs;
+
 fs::path getExecutableDir() {
     std::error_code ec;
     // Resolves /proc/self/exe without throwing exceptions on error
@@ -47,8 +49,8 @@ bool isValidHexColor(std::string hex) {
         return false;
     }
     return std::all_of(hex.begin() + 1, hex.end(), [](unsigned char c) {
-        return std::isxdigit(c);
-    });
+            return std::isxdigit(c);
+            });
 }
 
 void substituteColorVariables(std::unordered_map<std::string, std::string>& colors) {
@@ -260,6 +262,7 @@ Component createPalettePage(const std::unordered_map<std::string, std::string>& 
                     createPalettePreview(colors) | flex,
                     separator(),
                     text("(Enter) Apply theme | (q) Quit"),
+                    separator()
                     }) | flex;
             });
 }
@@ -312,25 +315,37 @@ int main() {
     auto screen = ScreenInteractive::Fullscreen();
     auto sidebar = Menu(&paletteFileNames, &selectedPaletteIndex, option);
 
+    auto logsRenderer = Renderer([&] {
+            Elements lines;
+            for (const auto line : logs) {
+            lines.push_back(text(line));
+            }
+            return vbox(std::move(lines)) | focusPositionRelative(0.f, 1.f) | vscroll_indicator | frame | size(HEIGHT, EQUAL, 10);
+            });
+
     auto tabContainer = Container::Tab(
             pages,
             &selectedPaletteIndex
             );
 
+    auto contentContainer = Container::Vertical({
+            tabContainer,
+            logsRenderer
+            });
+
     auto mainContainer = Container::Horizontal({
             sidebar,
-            tabContainer
+            contentContainer
             });
+
 
     auto renderer = Renderer(mainContainer, [&] {
             return hbox({
                     sidebar->Render(),
                     separator(),
-                    tabContainer->Render(),
-                    }) |
-            border;
+                    contentContainer->Render() | flex,
+                    }) | border;
             });
-
 
     // global input handling
     renderer |= CatchEvent([&](Event event) {
