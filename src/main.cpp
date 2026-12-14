@@ -82,7 +82,7 @@ std::unordered_map<std::string, std::string> getColors(fs::path paletteFilePath)
     return colors;
 }
 
-void generateOutput(std::unordered_map<std::string, std::string> colors, fs::path templatesPath, fs::path outputPath) {
+void generateOutput(const std::unordered_map<std::string, std::string>& colors, fs::path templatesPath, fs::path outputPath) {
     //load template files
     std::vector<fs::path> templateFiles;
     try {
@@ -159,36 +159,36 @@ void applyTheme(fs::path exeDir) {
     std::system(scriptPath.string().c_str());
 }
 
-Element createPalettePreview (std::unordered_map<std::string, std::string> colors) {
+Element createPalettePreview(const std::unordered_map<std::string, std::string>& colors) {
     // terminal color preview
     auto termColorPreview = vbox({
             hbox({
-                    text("  ") | bgcolor(hexToColor(colors["black"])),
-                    text("  ") | bgcolor(hexToColor(colors["red"])),
-                    text("  ") | bgcolor(hexToColor(colors["green"])),
-                    text("  ") | bgcolor(hexToColor(colors["yellow"])),
-                    text("  ") | bgcolor(hexToColor(colors["blue"])),
-                    text("  ") | bgcolor(hexToColor(colors["magenta"])),
-                    text("  ") | bgcolor(hexToColor(colors["cyan"])),
-                    text("  ") | bgcolor(hexToColor(colors["white"])),
+                    text("  ") | bgcolor(hexToColor(colors.at("black"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("red"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("green"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("yellow"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("blue"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("magenta"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("cyan"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("white"))),
                     }),
             hbox({
-                    text("  ") | bgcolor(hexToColor(colors["blackBright"])),
-                    text("  ") | bgcolor(hexToColor(colors["redBright"])),
-                    text("  ") | bgcolor(hexToColor(colors["greenBright"])),
-                    text("  ") | bgcolor(hexToColor(colors["yellowBright"])),
-                    text("  ") | bgcolor(hexToColor(colors["blueBright"])),
-                    text("  ") | bgcolor(hexToColor(colors["magentaBright"])),
-                    text("  ") | bgcolor(hexToColor(colors["cyanBright"])),
-                    text("  ") | bgcolor(hexToColor(colors["whiteBright"])),
+                    text("  ") | bgcolor(hexToColor(colors.at("blackBright"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("redBright"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("greenBright"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("yellowBright"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("blueBright"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("magentaBright"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("cyanBright"))),
+                    text("  ") | bgcolor(hexToColor(colors.at("whiteBright"))),
                     })
     });
 
     // accent colors
     auto accentColorPreview = hbox({
-            text("  ") | bgcolor(hexToColor(colors["accent1"])),
-            text("  ") | bgcolor(hexToColor(colors["accent2"])),
-            text("  ") | bgcolor(hexToColor(colors["accent3"])),
+            text("  ") | bgcolor(hexToColor(colors.at("accent1"))),
+            text("  ") | bgcolor(hexToColor(colors.at("accent2"))),
+            text("  ") | bgcolor(hexToColor(colors.at("accent3"))),
             });
 
     // text preview
@@ -209,10 +209,10 @@ Element createPalettePreview (std::unordered_map<std::string, std::string> color
     // decorate table
     textTable.SelectAll().DecorateCells(borderEmpty);
     for (int i = 0; i < bgs.size(); i++) {
-        textTable.SelectRow(i).DecorateCells(bgcolor(hexToColor(colors[bgs[i]])));
+        textTable.SelectRow(i).DecorateCells(bgcolor(hexToColor(colors.at(bgs[i]))));
     }
     for (int i = 0; i < fgs.size(); i++) {
-        textTable.SelectColumn(i).DecorateCells(color(hexToColor(colors[fgs[i]])));
+        textTable.SelectColumn(i).DecorateCells(color(hexToColor(colors.at(fgs[i]))));
     }
 
     Elements paletteVboxElements;
@@ -222,13 +222,13 @@ Element createPalettePreview (std::unordered_map<std::string, std::string> color
     paletteVboxElements.push_back(separatorEmpty());
     paletteVboxElements.push_back(textTable.Render());
 
-    auto paletteVbox = vbox(paletteVboxElements) | bgcolor(hexToColor(colors["bg1"]));
+    auto paletteVbox = vbox(paletteVboxElements) | bgcolor(hexToColor(colors.at("bg1")));
 
     return paletteVbox;
 }
 
 
-Component createPalettePage(std::unordered_map<std::string, std::string> colors) {
+Component createPalettePage(const std::unordered_map<std::string, std::string>& colors) {
 
     return Renderer([=] {
             return vbox({
