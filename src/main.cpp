@@ -259,27 +259,15 @@ Element createPalettePreview(const std::unordered_map<std::string, std::string>&
     }
 
     // terminal color preview
+    Elements termColorsRow1;
+    Elements termColorsRow2;
+    for (int i = 0; i < 8; i++) {
+        termColorsRow1.push_back(text("  ") | bgcolor(hexToColor(colors.at(expectedKeys[i]))));
+        termColorsRow2.push_back(text("  ") | bgcolor(hexToColor(colors.at(expectedKeys[i + 8]))));
+    }
     auto termColorPreview = vbox({
-            hbox({
-                    text("  ") | bgcolor(hexToColor(colors.at("black"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("red"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("green"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("yellow"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("blue"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("magenta"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("cyan"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("white"))),
-                    }),
-            hbox({
-                    text("  ") | bgcolor(hexToColor(colors.at("blackBright"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("redBright"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("greenBright"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("yellowBright"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("blueBright"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("magentaBright"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("cyanBright"))),
-                    text("  ") | bgcolor(hexToColor(colors.at("whiteBright"))),
-                    })
+            hbox(termColorsRow1),
+            hbox(termColorsRow2)
     });
 
     // accent colors
@@ -290,8 +278,8 @@ Element createPalettePreview(const std::unordered_map<std::string, std::string>&
             });
 
     // text preview
-    std::vector<std::string> bgs = {"bg1", "bg2", "bg3", "hl1", "hl2", "hl3"};
-    std::vector<std::string> fgs = {"fg1", "fg2", "fg3"};
+    const std::vector<std::string> bgs = {"bg1", "bg2", "bg3", "hl1", "hl2", "hl3"};
+    const std::vector<std::string> fgs = {"fg1", "fg2", "fg3"};
 
     // create table
     std::vector<std::vector<std::string>> tableLabels;
