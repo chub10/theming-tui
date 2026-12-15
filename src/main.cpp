@@ -16,6 +16,48 @@ using json = nlohmann::json;
 
 std::vector<std::string> logs;
 
+const std::vector<std::string> expectedKeys = {
+    "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+    "blackBright", "redBright", "greenBright", "yellowBright", "blueBright", "magentaBright", "cyanBright", "whiteBright",
+    "bg1", "bg2", "bg3", "fg1", "fg2", "fg3",
+    "hl1", "hl2", "hl3", "accent1", "accent2", "accent3"
+};
+const std::unordered_map<std::string, std::string> fallbackColors = {
+    {"black", "#000000"},
+    {"red", "#000000"},
+    {"green", "#000000"},
+    {"yellow", "#000000"},
+    {"blue", "#000000"},
+    {"magenta", "#000000"},
+    {"cyan", "#000000"},
+    {"white", "#000000"},
+
+    {"blackBright", "#000000"},
+    {"redBright", "#000000"},
+    {"greenBright", "#000000"},
+    {"yellowBright", "#000000"},
+    {"blueBright", "#000000"},
+    {"magentaBright", "#000000"},
+    {"cyanBright", "#000000"},
+    {"whiteBright", "#000000"},
+
+    {"bg1", "#000000"},
+    {"bg2", "#000000"},
+    {"bg3", "#000000"},
+
+    {"fg1", "#000000"},
+    {"fg2", "#000000"},
+    {"fg3", "#000000"},
+
+    {"hl1", "#000000"},
+    {"hl2", "#000000"},
+    {"hl3", "#000000"},
+
+    {"accent1", "#000000"},
+    {"accent2", "#000000"},
+    {"accent3", "#000000"}
+};
+
 fs::path getExecutableDir() {
     std::error_code ec;
     // Resolves /proc/self/exe without throwing exceptions on error
@@ -54,25 +96,29 @@ bool isValidHexColor(std::string hex) {
 }
 
 void substituteColorVariables(std::unordered_map<std::string, std::string>& colors) {
-    // only substitute values that aren't already valid
-    for (auto& [key, value] : colors) {
-        if (!isValidHexColor(value)) {
+    for (auto& key : expectedKeys) {
+        auto it = colors.find(key);
+        // only substitute values that exist and aren't already valid
+        if (it != colors.end() && !isValidHexColor(it->second)) {
 
+            std::string& value = it->second;
             std::unordered_map<std::string, bool> vis;
             vis[key] = true;
             bool going = true;
 
             while (!isValidHexColor(value) && going) {
-                auto it = colors.find(value);
+                auto it2 = colors.find(value);
                 // prevent infinite loop if two colors point to each other
-                if (it != colors.end() && !vis[it->first]) {
-                    value = it->second;
-                    vis[it->first] = true;
+                if (it2 != colors.end() && !vis[it2->first]) {
+                    value = it2->second;
+                    vis[it2->first] = true;
                 } else {
                     // skip if no valid color is found
+                    value = ""; // mark this value as invalid
                     going = false;
                 }
             }
+
         }
     }
 }
@@ -112,10 +158,11 @@ std::unordered_map<std::string, std::string> getColors(fs::path paletteFilePath)
 
 bool generateOutput(const std::unordered_map<std::string, std::string>& colors, fs::path templatesPath, fs::path outputPath) {
 
-    // check that all colors are valid
+    // check that all colors are defined
     std::string invalidKeys = "";
-    for (auto& [key, value] : colors) {
-        if (!isValidHexColor(value)) {
+    for (auto& key : expectedKeys) {
+        auto it = colors.find(key);
+        if (it == colors.end() || !isValidHexColor(it->second)) {
             invalidKeys += key + ", ";
         }
     }
@@ -203,7 +250,14 @@ void applyTheme(fs::path exeDir) {
     std::system(scriptPath.string().c_str());
 }
 
-Element createPalettePreview(const std::unordered_map<std::string, std::string>& colors) {
+Element createPalettePreview(const std::unordered_map<std::string, std::string>& colorData) {
+
+    // load all available color data
+    std::unordered_map<std::string, std::string> colors = fallbackColors;
+    for (auto& [key, value] : colorData) {
+        colors[key] = value;
+    }
+
     // terminal color preview
     auto termColorPreview = vbox({
             hbox({
