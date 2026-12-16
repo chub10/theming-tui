@@ -148,9 +148,9 @@ std::unordered_map<std::string, std::string> getColors(fs::path paletteFilePath)
         substituteColorVariables(colors);
 
     } catch (const json::parse_error& e) {
-        std::cerr << "JSON Parse Error: " << e.what() << std::endl;
+        logs.push_back("Could not parse palette file: " + paletteFilePath.filename().string());
     } catch (const json::type_error& e) {
-        std::cerr << "Data structure mismatch: " << e.what() << std::endl;
+        logs.push_back("Could not parse palette file: " + paletteFilePath.filename().string());
     }
 
     return colors;
