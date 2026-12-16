@@ -247,6 +247,7 @@ void applyTheme(fs::path exeDir) {
         return;
     }
 
+    logs.push_back("Running apply.sh...");
     std::system(scriptPath.string().c_str());
 }
 
@@ -313,7 +314,6 @@ Element createPalettePreview(const std::unordered_map<std::string, std::string>&
     return paletteVbox;
 }
 
-
 Component createPalettePage(const std::unordered_map<std::string, std::string>& colors) {
 
     return Renderer([=] {
@@ -339,6 +339,7 @@ int main() {
 
     // load palette files
     std::vector<fs::path> paletteFiles;
+    std::vector<std::unordered_map<std::string, std::string>> colors;
     std::vector<std::string> paletteFileNames;
     try {
         if (fs::exists(palettesPath) && fs::is_directory(palettesPath)) {
@@ -358,7 +359,8 @@ int main() {
     // generate palette pages
     std::vector<Component> pages;
     for (auto i : paletteFiles) {
-        pages.push_back(createPalettePage(getColors(i)));
+        colors.push_back(getColors(i));
+        pages.push_back(createPalettePage(colors.back()));
     }
 
     int selectedPaletteIndex = 0;
@@ -366,7 +368,7 @@ int main() {
     // listen for enter key to apply selected palette
     MenuOption option;
     option.on_enter = [&] {
-        if (generateOutput(getColors(paletteFiles[selectedPaletteIndex]), templatesPath, outputPath)) {
+        if (generateOutput(colors[selectedPaletteIndex], templatesPath, outputPath)) {
             applyTheme(exeDir);
         }
     };
