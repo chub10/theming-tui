@@ -11,9 +11,9 @@ FetchContent_Declare(ftxui
 )
 FetchContent_MakeAvailable(ftxui)
 
-add_executable(a.out src/main.cpp)
+add_executable(program src/main.cpp)
 
-target_link_libraries(a.out PRIVATE
+target_link_libraries(program PRIVATE
     # Use the umbrella target (recommended)
     ftxui::screen
     ftxui::dom

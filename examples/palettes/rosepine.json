@@ -1,0 +1,35 @@
+{
+    "black": "#26233a",
+    "red": "#eb6f92",
+    "green": "#31748f",
+    "yellow": "#f6c177",
+    "blue": "#9ccfd8",
+    "magenta": "#c4a7e7",
+    "cyan": "#ebbcba",
+    "white": "#e0def4",
+
+    "blackBright": "#6e6a86",
+    "redBright": "red",
+    "greenBright": "green",
+    "yellowBright": "yellow",
+    "blueBright": "blue",
+    "magentaBright": "magenta",
+    "cyanBright": "cyan",
+    "whiteBright": "#e0def4",
+
+    "bg1": "#191724",
+    "bg2": "#1f1d2e",
+    "bg3": "#26233a",
+
+    "fg1": "#e0def4",
+    "fg2": "#908caa",
+    "fg3": "#6e6a86",
+
+    "hl1": "#21202e",
+    "hl2": "#403d52",
+    "hl3": "#524f67",
+
+    "accent1": "cyan",
+    "accent2": "blue",
+    "accent3": "magenta"
+}

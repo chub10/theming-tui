@@ -1,0 +1,35 @@
+{
+    "black": "#000000",
+    "red": "#ff0000",
+    "green": "#00ff00",
+    "yellow": "#ffff00",
+    "blue": "#0000ff",
+    "magenta": "#ff00ff",
+    "cyan": "#00ffff",
+    "white": "#ffffff",
+
+    "blackBright": "black",
+    "redBright": "red",
+    "greenBright": "green",
+    "yellowBright": "yellow",
+    "blueBright": "blue",
+    "magentaBright": "magenta",
+    "cyanBright": "cyan",
+    "whiteBright": "white",
+
+    "bg1": "#000000",
+    "bg2": "#101010",
+    "bg3": "#202020",
+
+    "fg1": "#ffffff",
+    "fg2": "#c0c0c0",
+    "fg3": "#808080",
+
+    "hl1": "#303030",
+    "hl2": "#404040",
+    "hl3": "#505050",
+
+    "accent1": "cyan",
+    "accent2": "magenta",
+    "accent3": "yellow"
+}
